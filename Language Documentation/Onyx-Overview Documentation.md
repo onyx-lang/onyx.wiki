@@ -997,7 +997,18 @@ triple_macro(#quote {
 
 There are two syntactic short-hands worth knowing for code blocks. A single statement/expression in a code block can be expressed as: `#(expr)`
 ```onyx
-#(println("Hello")) == #quote { println("Hello"); }
+#(println("Hello"))
+// Is almost the same the as
+#quote { println("Hello"); }
+```
+
+The practical difference between `#()` and `#quote {}` is that the latter produces a block of code, that has a `void` return type, while the former results in the type of the expression between it. The `core.array` package uses this features a lot for creating a "lambda/capture-like" syntax for its procedures.
+```onyx
+use core.array {fold}
+
+find_largest :: (x: [] $T) -> T {
+	return fold(x, 0, #(it if it > acc else acc));
+}
 ```
 
 A code block can also be passed to a macro or procedure simply by placing a block immediately after a function call. This only works if the function call is a statement.
@@ -1796,7 +1807,7 @@ println(f(g(5)));
 
 ### Method call syntax
 ```onyx
-use package core {math, println}
+use core {math, println}
 
 Vector :: struct {
 	x, y: f32;
@@ -1813,6 +1824,92 @@ Vector.magnitude(v) |> println();
 v.magnitude(v) |> println();
 v->magnitude() |> println();
 ```
+
+### `#inject`
+`#inject` lets you add a symbol to a scope, outside of where you normally could add symbols. For example, structures can have static symbols defined in then and act like a "namespace". With `#inject`, you can add to that namespace.
+```onyx
+MathUtils :: struct {
+	maximum :: (x: ..i32) -> i32 { ... }
+	minimum :: (x: ..i32) -> i32 { ... }
+}
+
+// This adds the 'gcd' procedure to the MathUtils scope.
+#inject
+MathUtils.gcd :: (x: ..i32) -> i32 { ... }
+
+
+{
+	g := MathUtils.gcd(18, 24, 22);
+}
+```
+
+If you want to inject multiple symbols into a scope, you can use the block version of the syntax.
+```onyx
+// MathUtils is declared empty
+MathUtils :: struct {}
+
+// This adds 'gcd', 'maximum' and 'minimum' to the MathUtils scope.
+#inject MathUtils {
+	gcd     :: (x: ..i32) -> i32 { ... }
+	maximum :: (x: ..i32) -> i32 { ... }
+	minimum :: (x: ..i32) -> i32 { ... }
+}
+```
+
+With this syntax, you can achieve something like Rust's `impl` semantics, where you can separate the implementation of a structures methods from the data in the structure.
+```onyx
+// Structure defintition
+Vec2 :: struct {
+	x, y: f32;
+}
+
+// Structure method implementations
+#inject Vec2 {
+	magnitude :: (v: Vec2) => math.sqrt(v.x * v.x + v.y * v.y);
+
+	norm :: (v: Vec2) => {
+		l := v->magnitude();
+		return Vec2.{v.x / l, v.y / l}
+	}
+}
+
+{
+	vec := Vec2.{1, 1};
+	println(vec->norm()); // prints 'Vec2 { x = 0.707, y = 0.707 }'
+}
+```
+
+Combining this with interfaces, you can create something similar to Rust's `trait` semantics. This is not how `Iterable` is defined in Onyx, but it could be.
+```onyx
+// Define something like a "trait"
+Interable :: interface (t: $T) {
+	{ t->AsIterator() } -> Iterator;
+}
+
+// Restrict arguments to have Iterable "trait"
+iterate :: (i: $T/Iterable) {
+	for i->AsIterator() {
+		println(it);
+	}
+}
+
+
+MyRange :: struct {
+	begin, end: i32;
+}
+
+// Implementation of the "trait" Iterable
+#inject MyRange {
+	AsIterator :: (r: MyRange) -> Iterator(i32) {
+		return // ...
+	}
+}
+
+{
+	iterate(MyRange.{0, 10});
+}
+```
+
 
 ### `#file_contents`
 The contents of a file can be included directly as a byte array using `#file_contents`. Note that this feature can be disabled using the `--no-file-contents` flag on the command line, for added security.
@@ -1837,7 +1934,7 @@ passing_types_as_parameters(bool);
 
 Variables cannot be created with runtime known types, nor can expressions be casted using runtime known types.
 
-Most of the usefulness of runtime types comes from the `builtin.type_info` package. The compiler adds a lot of data to a compiled binary about every type used in the program. The integer that corresponds to a given type is actually the index into an array called `type_table`. This array holds pointers to `Type_Info`. Each `Type_Info` stores info about a particular type. A comprehensive list of everything available through `type_info` is available in `core/type_info/type_info.onyx`. Here is an example of printing all of the members and their types in a structure.
+Most of the usefulness of runtime types comes from the `runtime.type_info` package. The compiler adds a lot of data to a compiled binary about every type used in the program. The integer that corresponds to a given type is actually the index into an array called `type_table`. This array holds pointers to `Type_Info`. Each `Type_Info` stores info about a particular type. A comprehensive list of everything available through `type_info` is available in `core/runtime/info/type_info.onyx`. Here is an example of printing all of the members and their types in a structure.
 ```onyx
 // Notice the T is runtime known (no $).
 print_members :: (T: type_expr) {
