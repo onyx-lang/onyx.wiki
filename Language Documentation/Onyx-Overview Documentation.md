@@ -1826,7 +1826,7 @@ v->magnitude() |> println();
 ```
 
 ### `#inject`
-`#inject` lets you add a symbol to a scope, outside of where you normally could add symbols. For example, structures can have static symbols defined in then and act like a "namespace". With `#inject`, you can add to that namespace.
+`#inject` lets you add a symbol to a scope, outside of where you normally could add symbols. For example, structures can have static symbols defined in them and act like a "namespace". With `#inject`, you can add to that namespace.
 ```onyx
 MathUtils :: struct {
 	maximum :: (x: ..i32) -> i32 { ... }
