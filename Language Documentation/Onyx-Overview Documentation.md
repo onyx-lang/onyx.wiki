@@ -1656,7 +1656,7 @@ package module_name
 
 `context.thread_id` is the current thread's id. It should not be changed, as it is used for book-keeping about thread states.
 
-### Allocator
+### Allocators and Memory Management
 An `Allocator` represents an interface for requesting and releasing memory. An `Allocator` is made of two parts:
 1. `func` - A procedure reference that encapsulates *allocating*, *resizing*, and *freeing* memory.
 2. `data` - A pointer passed to `func`, allowing for additional data to be stored pertaining to the allocator.
@@ -1687,6 +1687,7 @@ raw_free(allocator, data);
 
 To use the `context.allocator` directly, use `calloc`, `cresize`, `cfree`.
 
+### `new` and `delete`
 The preferred method of allocating out of the `context.allocator` is using `new` and `delete`. Provide `new` with the type of thing to allocate, and it will return a type-casted pointer to initialized memory for that type.
 ```onyx
 Point :: struct {
@@ -1786,7 +1787,7 @@ arr := A.make(i32);
 ```
 
 ### Auto cast
-When two types do not match, a cast is necessary. If the destination type is known, the auto-cast operator (`~~`) can be used. It is an awkward operator on purpose, as should not be over used.
+When two types do not match, a cast is necessary. If the destination type is known, the auto-cast operator (`~~`) can be used. It is an awkward operator on purpose, as it should not be over used.
 ```onyx
 f := 10.0f;
 i := 10;
